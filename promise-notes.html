@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JavaScript Promises – Speaker Notes</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f8f9fa; --surface: #fff; --border: #dee2e6;
+      --accent: #c0392b; --accent2: #2c3e50;
+      --gold: #e67e22; --green: #27ae60; --blue: #2980b9;
+      --text: #2d3436; --muted: #636e72; --code-bg: #f1f2f6;
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    .container { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    /* Header */
+    .doc-header { background: var(--accent2); color: #fff; padding: 40px 48px; border-radius: 12px; margin-bottom: 40px; }
+    .doc-header h1 { font-size: 2.2rem; }
+    .doc-header p  { opacity: 0.75; margin-top: 8px; }
+
+    /* TOC */
+    .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px 28px; margin-bottom: 40px; }
+    .toc h2 { font-size: 1.1rem; margin-bottom: 14px; color: var(--accent2); }
+    .toc ol { padding-left: 20px; }
+    .toc li { margin: 6px 0; }
+    .toc a  { color: var(--blue); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+
+    /* Section */
+    .section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px 32px; margin-bottom: 28px; }
+    .section h2 { font-size: 1.4rem; color: var(--accent); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+    .section h3 { font-size: 1.1rem; color: var(--accent2); margin: 20px 0 8px; }
+    .section p  { margin-bottom: 12px; }
+    .section ul, .section ol { padding-left: 22px; margin-bottom: 12px; }
+    .section li { margin: 6px 0; }
+
+    /* Code */
+    pre {
+      background: var(--code-bg); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 6px; padding: 16px 20px; overflow-x: auto;
+      font-size: 0.88rem; line-height: 1.6; margin: 14px 0;
+    }
+    code { font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; font-size: 0.9em; }
+    pre code { background: none; padding: 0; }
+
+    /* Tip / warning boxes */
+    .tip, .warn, .key {
+      border-radius: 8px; padding: 14px 18px; margin: 14px 0; font-size: 0.95rem;
+    }
+    .tip  { background: #eafaf1; border-left: 4px solid var(--green);  }
+    .warn { background: #fef9e7; border-left: 4px solid var(--gold);   }
+    .key  { background: #eaf2fb; border-left: 4px solid var(--blue);   }
+    .tip strong, .warn strong, .key strong { display: block; margin-bottom: 4px; }
+
+    /* Table */
+    table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 9px 14px; text-align: left; }
+    th { background: var(--accent2); color: #fff; }
+    tr:nth-child(even) td { background: var(--bg); }
+
+    /* Anchor offset for sticky nav */
+    [id] { scroll-margin-top: 24px; }
+
+    .badge { display: inline-block; background: var(--accent); color: #fff; font-size: 0.75rem; font-weight: 700; padding: 2px 10px; border-radius: 12px; margin-left: 8px; vertical-align: middle; text-transform: uppercase; }
+    .badge.new  { background: var(--green); }
+    .badge.es8  { background: var(--blue); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="doc-header">
+    <h1>JavaScript Promises</h1>
+    <p>Complete Speaker Notes &amp; Reference Guide</p>
+  </div>
+
+  <!-- ── TOC ── -->
+  <div class="toc">
+    <h2>Table of Contents</h2>
+    <ol>
+      <li><a href="#s1">What is a Promise?</a></li>
+      <li><a href="#s2">Promise States</a></li>
+      <li><a href="#s3">Creating a Promise</a></li>
+      <li><a href="#s4">.then() · .catch() · .finally()</a></li>
+      <li><a href="#s5">Promise Chaining</a></li>
+      <li><a href="#s6">Static Methods</a></li>
+      <li><a href="#s7">async / await</a></li>
+      <li><a href="#s8">Error Handling Best Practices</a></li>
+      <li><a href="#s9">Common Mistakes</a></li>
+      <li><a href="#s10">Interview Questions</a></li>
+      <li><a href="#s11">Quick Cheat Sheet</a></li>
+    </ol>
+  </div>
+
+  <!-- ── 1 ── -->
+  <div class="section" id="s1">
+    <h2>1. What is a Promise?</h2>
+
+    <p>A <strong>Promise</strong> is a built-in JavaScript object that represents the eventual completion (or failure) of an asynchronous operation and its resulting value.</p>
+
+    <p>Before Promises (ES5), asynchronous code was written with <strong>callbacks</strong>, leading to deeply nested, hard-to-read code known as <em>callback hell</em> or the <em>pyramid of doom</em>.</p>
+
+    <h3>Analogy for the audience</h3>
+    <p>Think of ordering food at a restaurant. When you place your order, the waiter gives you a receipt — that receipt is the <strong>promise</strong>. You don't have the food yet, but you trust it's coming. Meanwhile, you can continue your conversation. When the food is ready, the waiter either brings it (<strong>resolve</strong>) or apologises that it's sold out (<strong>reject</strong>).</p>
+
+    <h3>The Problem Promises Solve</h3>
+    <pre><code>// ❌ Callback hell — hard to read, debug, and maintain
+getUser(1, function(user) {
+  getOrders(user.id, function(orders) {
+    getOrderDetails(orders[0].id, function(detail) {
+      getInvoice(detail.invoiceId, function(invoice) {
+        console.log(invoice);
+      });
+    });
+  });
+});</code></pre>
+
+    <pre><code>// ✅ Same flow with Promises — flat and readable
+getUser(1)
+  .then(user    => getOrders(user.id))
+  .then(orders  => getOrderDetails(orders[0].id))
+  .then(detail  => getInvoice(detail.invoiceId))
+  .then(invoice => console.log(invoice))
+  .catch(err    => console.error(err));</code></pre>
+
+    <div class="key"><strong>Key talking point:</strong> Promises were introduced in ES6 (2015) and are the foundation for the <code>async/await</code> syntax that came in ES8 (2017).</div>
+  </div>
+
+  <!-- ── 2 ── -->
+  <div class="section" id="s2">
+    <h2>2. Promise States</h2>
+
+    <p>Every Promise is in exactly one of three states at any moment:</p>
+    <table>
+      <tr><th>State</th><th>Meaning</th><th>Can transition to</th></tr>
+      <tr><td><strong>Pending</strong></td><td>Initial state; async work is in progress</td><td>Fulfilled or Rejected</td></tr>
+      <tr><td><strong>Fulfilled</strong></td><td>Operation completed successfully</td><td>— (terminal)</td></tr>
+      <tr><td><strong>Rejected</strong></td><td>Operation failed</td><td>— (terminal)</td></tr>
+    </table>
+
+    <div class="tip"><strong>Important:</strong> Once a Promise moves to Fulfilled or Rejected (collectively called <em>settled</em>), it can never change state again. The value/reason is also permanently fixed.</div>
+
+    <h3>Visualising the transition</h3>
+    <pre><code>PENDING  --resolve(value)--->  FULFILLED
+PENDING  --reject(reason)--->  REJECTED</code></pre>
+  </div>
+
+  <!-- ── 3 ── -->
+  <div class="section" id="s3">
+    <h2>3. Creating a Promise</h2>
+
+    <p>Use the <code>Promise</code> constructor, which takes an <strong>executor function</strong> with two arguments: <code>resolve</code> and <code>reject</code>.</p>
+
+    <pre><code>const myPromise = new Promise((resolve, reject) => {
+  // Perform async work here (e.g., setTimeout, fetch, file I/O)
+  const success = true;
+
+  if (success) {
+    resolve('Operation succeeded!');   // transitions to Fulfilled
+  } else {
+    reject(new Error('Something went wrong'));  // transitions to Rejected
+  }
+});</code></pre>
+
+    <h3>Wrapping setTimeout (classic example)</h3>
+    <pre><code>function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+delay(2000).then(() => console.log('2 seconds passed!'));</code></pre>
+
+    <h3>Wrapping a Node.js callback API</h3>
+    <pre><code>const fs = require('fs');
+
+function readFileAsync(path) {
+  return new Promise((resolve, reject) => {
+    fs.readFile(path, 'utf8', (err, data) => {
+      if (err) reject(err);
+      else     resolve(data);
+    });
+  });
+}
+
+readFileAsync('./data.txt').then(console.log).catch(console.error);</code></pre>
+
+    <div class="warn"><strong>Note:</strong> The executor function runs <em>synchronously</em>, but the resolution handlers (<code>.then</code> callbacks) are always called asynchronously (microtask queue).</div>
+  </div>
+
+  <!-- ── 4 ── -->
+  <div class="section" id="s4">
+    <h2>4. .then() · .catch() · .finally()</h2>
+
+    <h3>.then(onFulfilled, onRejected)</h3>
+    <p>Registers handlers for the fulfilled and/or rejected states. Returns a <strong>new Promise</strong> — this is what enables chaining.</p>
+    <pre><code>promise.then(
+  value  => { /* called when resolved */ },
+  reason => { /* called when rejected (optional 2nd arg) */ }
+);</code></pre>
+
+    <h3>.catch(onRejected)</h3>
+    <p>Shorthand for <code>.then(null, onRejected)</code>. Preferred because it also catches errors thrown inside <code>.then()</code> handlers.</p>
+    <pre><code>promise
+  .then(value => doSomething(value))
+  .catch(err  => console.error('Caught:', err));</code></pre>
+
+    <h3>.finally(onFinally) <span class="badge new">ES2018</span></h3>
+    <p>Runs whether the promise fulfilled or rejected. Useful for cleanup (hiding spinners, closing connections). The handler receives <strong>no argument</strong>.</p>
+    <pre><code>showSpinner();
+fetch('/api/data')
+  .then(r => r.json())
+  .then(data => render(data))
+  .catch(err => showError(err))
+  .finally(() => hideSpinner());   // always hides spinner</code></pre>
+
+    <div class="key"><strong>Return value rule:</strong> Whatever you return from a <code>.then()</code> becomes the resolved value of the next promise in the chain.</div>
+  </div>
+
+  <!-- ── 5 ── -->
+  <div class="section" id="s5">
+    <h2>5. Promise Chaining</h2>
+
+    <p>Because <code>.then()</code> always returns a new Promise, you can chain multiple steps. If you return a Promise from a handler, the chain waits for that Promise to settle before continuing.</p>
+
+    <pre><code>fetch('https://api.github.com/users/torvalds')
+  .then(response => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();          // returning a Promise
+  })
+  .then(user => {
+    console.log(user.name);
+    return fetch(user.repos_url);   // another Promise
+  })
+  .then(response => response.json())
+  .then(repos    => console.log(`${repos.length} repos`))
+  .catch(err     => console.error('Failed:', err))
+  .finally(()    => console.log('Done'));</code></pre>
+
+    <h3>Chain flow rules</h3>
+    <ul>
+      <li>Return a <strong>plain value</strong> → next <code>.then</code> receives it immediately</li>
+      <li>Return a <strong>Promise</strong> → chain adopts that Promise's state</li>
+      <li><strong>Throw</strong> an error → jumps to nearest <code>.catch()</code></li>
+      <li>Return from <code>.catch()</code> → chain continues as fulfilled</li>
+    </ul>
+  </div>
+
+  <!-- ── 6 ── -->
+  <div class="section" id="s6">
+    <h2>6. Static Promise Methods</h2>
+
+    <h3>Promise.resolve() / Promise.reject()</h3>
+    <pre><code>Promise.resolve(42).then(v => console.log(v));      // 42
+Promise.reject(new Error('oops')).catch(console.error);</code></pre>
+
+    <h3>Promise.all(iterable)</h3>
+    <p>Resolves when <strong>all</strong> promises fulfill; rejects immediately if any one rejects. Results array preserves input order regardless of completion order.</p>
+    <pre><code>const [users, posts, comments] = await Promise.all([
+  fetch('/api/users').then(r => r.json()),
+  fetch('/api/posts').then(r => r.json()),
+  fetch('/api/comments').then(r => r.json()),
+]);
+// All three run in parallel — much faster than sequential await</code></pre>
+
+    <h3>Promise.allSettled(iterable) <span class="badge new">ES2020</span></h3>
+    <p>Waits for all promises to settle and returns an array of result objects — never rejects. Great when partial failure is acceptable.</p>
+    <pre><code>const results = await Promise.allSettled([p1, p2, p3]);
+results.forEach(r => {
+  if (r.status === 'fulfilled') console.log('✅', r.value);
+  else                          console.log('❌', r.reason);
+});</code></pre>
+
+    <h3>Promise.race(iterable)</h3>
+    <p>Settles with the first promise to settle (regardless of fulfilled/rejected). Classic use case: <strong>timeout pattern</strong>.</p>
+    <pre><code>function timeout(ms) {
+  return new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('Timed out')), ms)
+  );
+}
+
+const result = await Promise.race([fetchData(), timeout(5000)]);</code></pre>
+
+    <h3>Promise.any(iterable) <span class="badge new">ES2021</span></h3>
+    <p>Resolves with the first <strong>fulfilled</strong> value. Only rejects if all promises reject (throws <code>AggregateError</code>). Useful for trying multiple sources.</p>
+    <pre><code>const fastest = await Promise.any([mirror1, mirror2, mirror3]);
+console.log('Got data from fastest mirror:', fastest);</code></pre>
+
+    <table>
+      <tr><th>Method</th><th>Resolves when</th><th>Rejects when</th></tr>
+      <tr><td>Promise.all</td><td>All fulfill</td><td>Any rejects</td></tr>
+      <tr><td>Promise.allSettled</td><td>All settle</td><td>Never</td></tr>
+      <tr><td>Promise.race</td><td>First settles (fulfill)</td><td>First settles (reject)</td></tr>
+      <tr><td>Promise.any</td><td>First fulfills</td><td>All reject</td></tr>
+    </table>
+  </div>
+
+  <!-- ── 7 ── -->
+  <div class="section" id="s7">
+    <h2>7. async / await <span class="badge es8">ES2017</span></h2>
+
+    <p><code>async/await</code> is syntactic sugar built on top of Promises. It makes asynchronous code look and behave like synchronous code.</p>
+
+    <h3>Rules</h3>
+    <ul>
+      <li>Any function marked <code>async</code> always returns a Promise</li>
+      <li><code>await</code> can only be used inside an <code>async</code> function (or at the top level of a module)</li>
+      <li><code>await</code> pauses the <em>function</em> (not the thread) until the Promise settles</li>
+      <li>Use <code>try/catch</code> instead of <code>.catch()</code> for error handling</li>
+    </ul>
+
+    <pre><code>async function loadDashboard() {
+  try {
+    // Sequential (each waits for the previous)
+    const user   = await getUser(userId);
+    const orders = await getOrders(user.id);
+
+    // Parallel (both start simultaneously)
+    const [weather, news] = await Promise.all([
+      fetchWeather(user.city),
+      fetchNews(user.interests),
+    ]);
+
+    return { user, orders, weather, news };
+  } catch (err) {
+    console.error('Dashboard load failed:', err);
+    throw err;
+  }
+}</code></pre>
+
+    <h3>Top-level await (ES2022, in modules)</h3>
+    <pre><code>// works directly in a .mjs file or &lt;script type="module"&gt;
+const data = await fetch('/api').then(r => r.json());
+console.log(data);</code></pre>
+
+    <div class="tip"><strong>Tip:</strong> <code>async/await</code> doesn't replace Promises — it wraps them. Understanding Promises is essential for understanding <code>async/await</code>.</div>
+  </div>
+
+  <!-- ── 8 ── -->
+  <div class="section" id="s8">
+    <h2>8. Error Handling Best Practices</h2>
+
+    <h3>Always handle rejections</h3>
+    <pre><code>// ✅ Good
+fetch('/api')
+  .then(r => r.json())
+  .catch(err => console.error(err));
+
+// ❌ Bad — unhandled rejection
+fetch('/api').then(r => r.json());</code></pre>
+
+    <h3>Check response.ok when using fetch()</h3>
+    <pre><code>async function safeFetch(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+  return response.json();
+}</code></pre>
+
+    <h3>Global unhandled rejection listener</h3>
+    <pre><code>// Browser
+window.addEventListener('unhandledrejection', event => {
+  console.error('Unhandled promise rejection:', event.reason);
+  event.preventDefault(); // suppress console error (optional)
+});
+
+// Node.js
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});</code></pre>
+
+    <h3>Don't swallow errors silently</h3>
+    <pre><code>// ❌ Silently swallows — you'll never know something failed
+async function bad() {
+  try {
+    await riskyOperation();
+  } catch (e) {
+    // empty catch block
+  }
+}
+
+// ✅ Log at minimum, or re-throw
+async function good() {
+  try {
+    await riskyOperation();
+  } catch (e) {
+    console.error('Operation failed:', e);
+    throw e;  // let caller decide
+  }
+}</code></pre>
+  </div>
+
+  <!-- ── 9 ── -->
+  <div class="section" id="s9">
+    <h2>9. Common Mistakes</h2>
+
+    <table>
+      <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+      <tr>
+        <td>Forgetting <code>return</code> in <code>.then()</code></td>
+        <td>Chain doesn't receive the inner Promise's value</td>
+        <td>Always <code>return</code> Promises from handlers</td>
+      </tr>
+      <tr>
+        <td>No <code>.catch()</code></td>
+        <td>Silent failures, hard-to-debug bugs</td>
+        <td>Always end chains with <code>.catch()</code></td>
+      </tr>
+      <tr>
+        <td>Sequential <code>await</code> for independent tasks</td>
+        <td>Slow — waits unnecessarily</td>
+        <td>Use <code>Promise.all()</code> for parallel</td>
+      </tr>
+      <tr>
+        <td>Promise constructor anti-pattern</td>
+        <td>Wrapping an existing Promise in <code>new Promise()</code></td>
+        <td>Return the existing Promise directly</td>
+      </tr>
+      <tr>
+        <td><code>await</code> in a <code>forEach</code></td>
+        <td><code>forEach</code> doesn't wait for async callbacks</td>
+        <td>Use <code>for...of</code> or <code>Promise.all(arr.map(...))</code></td>
+      </tr>
+    </table>
+
+    <h3>Promise anti-pattern example</h3>
+    <pre><code>// ❌ Anti-pattern — wrapping a promise in a new promise
+function fetchUser(id) {
+  return new Promise((resolve, reject) => {
+    fetch(`/users/${id}`)
+      .then(r => resolve(r.json()))
+      .catch(reject);
+  });
+}
+
+// ✅ Just return the chain directly
+function fetchUser(id) {
+  return fetch(`/users/${id}`).then(r => r.json());
+}</code></pre>
+
+    <h3>await inside forEach — doesn't work as expected</h3>
+    <pre><code>// ❌ forEach ignores the returned promise — runs all concurrently without waiting
+ids.forEach(async id => {
+  const user = await fetchUser(id);
+  console.log(user);
+});
+
+// ✅ Use for...of for sequential
+for (const id of ids) {
+  const user = await fetchUser(id);
+  console.log(user);
+}
+
+// ✅ Use map + Promise.all for parallel
+const users = await Promise.all(ids.map(id => fetchUser(id)));</code></pre>
+  </div>
+
+  <!-- ── 10 ── -->
+  <div class="section" id="s10">
+    <h2>10. Common Interview Questions</h2>
+
+    <ol>
+      <li><strong>What are the three states of a Promise?</strong><br/>Pending, Fulfilled, Rejected.</li>
+      <li><strong>What is the difference between Promise.all and Promise.allSettled?</strong><br/><code>Promise.all</code> rejects immediately if any promise rejects. <code>Promise.allSettled</code> always waits for all and reports every outcome.</li>
+      <li><strong>What does async/await return?</strong><br/>An <code>async</code> function always returns a Promise, even if you <code>return 42</code>.</li>
+      <li><strong>Can you use await outside an async function?</strong><br/>Yes — at the top level of an ES module (<code>type="module"</code>).</li>
+      <li><strong>What is the difference between Promise.race and Promise.any?</strong><br/><code>race</code> settles with the first settled promise (even if rejected). <code>any</code> settles only with the first <em>fulfilled</em> promise.</li>
+      <li><strong>What happens if you don't return a Promise from a .then() handler?</strong><br/>The next <code>.then()</code> receives <code>undefined</code> and the inner Promise's result is lost.</li>
+      <li><strong>What is microtask queue?</strong><br/>Promise resolution callbacks are queued in the microtask queue, which is processed before the next macrotask (setTimeout, setInterval). So Promise callbacks run before timers.</li>
+      <li><strong>What is unhandled promise rejection?</strong><br/>A Promise that rejects without a <code>.catch()</code> handler. Modern environments emit a warning or crash.</li>
+    </ol>
+  </div>
+
+  <!-- ── 11 ── -->
+  <div class="section" id="s11">
+    <h2>11. Quick Cheat Sheet</h2>
+    <pre><code>// Create
+const p = new Promise((resolve, reject) => { ... });
+
+// Consume
+p.then(val  => ...)       // on success
+ .catch(err => ...)       // on failure
+ .finally(()=> ...);      // always
+
+// Static helpers
+Promise.resolve(value)               // pre-resolved
+Promise.reject(reason)               // pre-rejected
+Promise.all([p1, p2, p3])            // all or nothing
+Promise.allSettled([p1, p2, p3])     // all outcomes
+Promise.race([p1, p2, p3])           // first to settle
+Promise.any([p1, p2, p3])            // first to fulfill
+
+// async/await
+async function example() {
+  try {
+    const result = await somePromise;
+    const [a, b] = await Promise.all([p1, p2]);
+  } catch (e) {
+    console.error(e);
+  } finally {
+    cleanup();
+  }
+}</code></pre>
+  </div>
+
+</div>
+</body>
+</html>

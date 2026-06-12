@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JavaScript Promises – Presentation</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --gold: #f5a623;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --blue: #3498db;
+      --text: #e0e0e0;
+      --muted: #888;
+      --code-bg: #0d0d1a;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ── Slide container ── */
+    .deck { width: 100vw; height: 100vh; position: relative; }
+
+    .slide {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      padding: 48px 64px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.4s ease;
+      text-align: center;
+    }
+    .slide.active { opacity: 1; pointer-events: all; }
+
+    /* ── Typography ── */
+    h1 { font-size: 3rem; line-height: 1.2; }
+    h2 { font-size: 2rem; margin-bottom: 24px; color: var(--accent); }
+    h3 { font-size: 1.3rem; margin-bottom: 10px; color: var(--gold); }
+    p  { font-size: 1.1rem; line-height: 1.7; max-width: 820px; color: var(--text); }
+    .subtitle { font-size: 1.3rem; color: var(--muted); margin-top: 12px; }
+    .accent { color: var(--accent); }
+    .gold   { color: var(--gold);   }
+    .green  { color: var(--green);  }
+    .red    { color: var(--red);    }
+    .blue   { color: var(--blue);   }
+
+    /* ── Code blocks ── */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid #2a2a4a;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 20px 24px;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      text-align: left;
+      overflow-x: auto;
+      max-width: 860px;
+      width: 100%;
+    }
+    code { font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; }
+    .kw  { color: #c792ea; }
+    .fn  { color: #82aaff; }
+    .str { color: #c3e88d; }
+    .cm  { color: #546e7a; font-style: italic; }
+    .num { color: var(--gold); }
+    .op  { color: var(--accent); }
+
+    /* ── Layout helpers ── */
+    .row   { display: flex; gap: 32px; width: 100%; max-width: 940px; align-items: flex-start; }
+    .col   { flex: 1; }
+    .card {
+      background: var(--surface);
+      border: 1px solid #2a2a4a;
+      border-radius: 12px;
+      padding: 20px 24px;
+      text-align: left;
+    }
+
+    /* ── Bullet list ── */
+    ul { list-style: none; max-width: 820px; width: 100%; text-align: left; }
+    ul li {
+      font-size: 1.05rem; line-height: 1.7;
+      padding: 6px 0 6px 28px;
+      position: relative;
+    }
+    ul li::before {
+      content: '▸';
+      position: absolute; left: 0;
+      color: var(--accent);
+    }
+    ul li.sub { padding-left: 52px; font-size: 0.97rem; color: var(--muted); }
+    ul li.sub::before { content: '–'; left: 28px; }
+
+    /* ── State diagram ── */
+    .states { display: flex; align-items: center; gap: 0; margin: 28px 0; }
+    .state-box {
+      background: var(--surface);
+      border: 2px solid;
+      border-radius: 10px;
+      padding: 14px 28px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .state-box.pending  { border-color: var(--blue);  color: var(--blue);  }
+    .state-box.fulfilled{ border-color: var(--green); color: var(--green); }
+    .state-box.rejected { border-color: var(--red);   color: var(--red);   }
+    .arrow { font-size: 1.5rem; margin: 0 12px; color: var(--muted); }
+    .arrow-group { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .arrow-label { font-size: 0.78rem; color: var(--muted); }
+
+    /* ── Promise chain visual ── */
+    .chain { display: flex; flex-direction: column; gap: 0; align-items: flex-start; max-width: 680px; width: 100%; }
+    .chain-item {
+      display: flex; align-items: center; gap: 0;
+      width: 100%;
+    }
+    .chain-bar {
+      width: 4px; background: var(--accent);
+      margin-left: 20px; height: 28px;
+    }
+    .chain-node {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-family: 'Cascadia Code', monospace;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    .chain-node.then   { border-color: var(--green); color: var(--green); }
+    .chain-node.catch  { border-color: var(--red);   color: var(--red);   }
+    .chain-node.finally{ border-color: var(--gold);  color: var(--gold);  }
+
+    /* ── Method grid ── */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 860px; width: 100%; }
+    .method-card {
+      background: var(--surface);
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 18px 20px;
+      text-align: left;
+    }
+    .method-card h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    .method-card p  { font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+
+    /* ── Comparison table ── */
+    table { border-collapse: collapse; max-width: 840px; width: 100%; font-size: 0.92rem; }
+    th, td { border: 1px solid #2a2a4a; padding: 10px 16px; text-align: left; }
+    th { background: var(--accent2); color: var(--text); }
+    tr:nth-child(even) td { background: #12121f; }
+
+    /* ── Navigation ── */
+    .nav {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 16px;
+      background: rgba(26,26,46,0.9);
+      border: 1px solid #2a2a4a;
+      border-radius: 40px;
+      padding: 10px 24px;
+      backdrop-filter: blur(8px);
+      z-index: 100;
+    }
+    .nav button {
+      background: var(--accent);
+      color: #fff;
+      border: none; border-radius: 20px;
+      padding: 8px 22px;
+      font-size: 0.9rem; font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .nav button:hover { opacity: 0.85; }
+    .nav button:disabled { background: #333; color: #666; cursor: default; }
+    #slide-counter { font-size: 0.85rem; color: var(--muted); min-width: 70px; text-align: center; }
+
+    /* ── Progress bar ── */
+    #progress {
+      position: fixed; top: 0; left: 0;
+      height: 3px; background: var(--accent);
+      transition: width 0.4s ease;
+      z-index: 200;
+    }
+
+    /* ── Title slide ── */
+    .title-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-weight: 700; font-size: 0.85rem;
+      padding: 6px 16px; border-radius: 20px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .big-icon { font-size: 5rem; margin-bottom: 16px; }
+
+    /* ── Keyboard hint ── */
+    .key-hint {
+      position: fixed; bottom: 76px; right: 28px;
+      font-size: 0.75rem; color: #444;
+    }
+  </style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<div class="deck" id="deck">
+
+  <!-- ══ SLIDE 1 – Title ══ -->
+  <div class="slide active" id="s1">
+    <div class="big-icon">🤝</div>
+    <div class="title-badge">JavaScript Deep Dive</div>
+    <h1>JavaScript <span class="accent">Promises</span></h1>
+    <p class="subtitle">Asynchronous programming made clean &amp; composable</p>
+    <br/>
+    <p style="color:var(--muted);font-size:0.9rem;">Use ← → arrow keys or the buttons below to navigate</p>
+  </div>
+
+  <!-- ══ SLIDE 2 – Agenda ══ -->
+  <div class="slide" id="s2">
+    <h2>📋 Agenda</h2>
+    <ul>
+      <li>What is a Promise &amp; why do we need it?</li>
+      <li>Promise states – Pending · Fulfilled · Rejected</li>
+      <li>Creating a Promise</li>
+      <li><code>.then()</code>, <code>.catch()</code>, <code>.finally()</code></li>
+      <li>Promise chaining</li>
+      <li>Static methods – <code>all</code>, <code>race</code>, <code>allSettled</code>, <code>any</code></li>
+      <li><code>async / await</code> syntax</li>
+      <li>Error handling best practices</li>
+      <li>Real-world example</li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 3 – The Problem ══ -->
+  <div class="slide" id="s3">
+    <h2>😵 The Problem – Callback Hell</h2>
+    <pre><code><span class="fn">getUser</span>(<span class="num">1</span>, <span class="kw">function</span>(user) {
+  <span class="fn">getOrders</span>(user.id, <span class="kw">function</span>(orders) {
+    <span class="fn">getOrderDetails</span>(orders[<span class="num">0</span>].id, <span class="kw">function</span>(detail) {
+      <span class="fn">getInvoice</span>(detail.invoiceId, <span class="kw">function</span>(invoice) {
+        <span class="cm">// deeply nested – hard to read, debug &amp; maintain</span>
+        console.<span class="fn">log</span>(invoice);
+      });
+    });
+  });
+});</code></pre>
+    <br/>
+    <ul>
+      <li>Hard to read &amp; reason about</li>
+      <li>Error handling at every level</li>
+      <li>Difficult to compose or reuse</li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 4 – What is a Promise ══ -->
+  <div class="slide" id="s4">
+    <h2>🤝 What is a Promise?</h2>
+    <p>A <span class="accent">Promise</span> is an object representing the <strong>eventual completion or failure</strong> of an asynchronous operation and its resulting value.</p>
+    <br/>
+    <div class="card" style="max-width:720px;width:100%;">
+      <h3>Real-world analogy</h3>
+      <p>When you order food at a restaurant, you get a <span class="gold">receipt (promise)</span>. You don't have the food yet, but you are <em>promised</em> it will arrive. Meanwhile, you can continue other activities. When it's ready, you either <span class="green">receive the food (resolve)</span> or <span class="red">get an apology that it's unavailable (reject)</span>.</p>
+    </div>
+    <br/>
+    <ul>
+      <li>Introduced in <span class="accent">ES6 (ES2015)</span></li>
+      <li>A cleaner alternative to callbacks for async code</li>
+      <li>Foundation for <code>async/await</code></li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 5 – States ══ -->
+  <div class="slide" id="s5">
+    <h2>🔄 Promise States</h2>
+    <div class="states">
+      <div class="state-box pending">PENDING</div>
+      <div class="arrow-group">
+        <span class="arrow">→</span>
+        <span class="arrow-label">resolve(value)</span>
+      </div>
+      <div class="state-box fulfilled">FULFILLED</div>
+    </div>
+    <div class="states">
+      <div class="state-box pending">PENDING</div>
+      <div class="arrow-group">
+        <span class="arrow">→</span>
+        <span class="arrow-label">reject(reason)</span>
+      </div>
+      <div class="state-box rejected">REJECTED</div>
+    </div>
+    <br/>
+    <ul>
+      <li><span class="blue">Pending</span> – initial state; neither fulfilled nor rejected</li>
+      <li><span class="green">Fulfilled</span> – operation completed successfully</li>
+      <li><span class="red">Rejected</span> – operation failed</li>
+      <li>Once <strong>settled</strong> (fulfilled or rejected), a promise is <strong>immutable</strong></li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 6 – Creating a Promise ══ -->
+  <div class="slide" id="s6">
+    <h2>🏗️ Creating a Promise</h2>
+    <pre><code><span class="kw">const</span> myPromise = <span class="kw">new</span> <span class="fn">Promise</span>((resolve, reject) => {
+  <span class="kw">const</span> success = <span class="kw">true</span>;   <span class="cm">// simulate async work</span>
+
+  <span class="kw">if</span> (success) {
+    <span class="fn">resolve</span>(<span class="str">'✅ Operation succeeded!'</span>);
+  } <span class="kw">else</span> {
+    <span class="fn">reject</span>(<span class="kw">new</span> <span class="fn">Error</span>(<span class="str">'❌ Something went wrong'</span>));
+  }
+});
+
+<span class="cm">// consuming the promise</span>
+myPromise
+  .<span class="fn">then</span>(result  => console.<span class="fn">log</span>(result))
+  .<span class="fn">catch</span>(error   => console.<span class="fn">error</span>(error))
+  .<span class="fn">finally</span>(()    => console.<span class="fn">log</span>(<span class="str">'Done!'</span>));</code></pre>
+  </div>
+
+  <!-- ══ SLIDE 7 – .then / .catch / .finally ══ -->
+  <div class="slide" id="s7">
+    <h2>🔗 <code>.then()</code> · <code>.catch()</code> · <code>.finally()</code></h2>
+    <div class="chain">
+      <div class="chain-item">
+        <div class="chain-node"><span class="kw">new</span> Promise((resolve, reject) => { ... })</div>
+      </div>
+      <div class="chain-item"><div class="chain-bar"></div></div>
+      <div class="chain-item">
+        <div class="chain-node then">.then(value => { <span class="cm">/* runs on success */</span> })</div>
+      </div>
+      <div class="chain-item"><div class="chain-bar"></div></div>
+      <div class="chain-item">
+        <div class="chain-node catch">.catch(error => { <span class="cm">/* runs on failure */</span> })</div>
+      </div>
+      <div class="chain-item"><div class="chain-bar"></div></div>
+      <div class="chain-item">
+        <div class="chain-node finally">.finally(() => { <span class="cm">/* always runs */</span> })</div>
+      </div>
+    </div>
+    <br/>
+    <ul>
+      <li><code class="green">.then(onFulfilled, onRejected)</code> – handles resolved value</li>
+      <li><code class="red">.catch(onRejected)</code> – shorthand for <code>.then(null, fn)</code></li>
+      <li><code class="gold">.finally(onFinally)</code> – cleanup; receives no argument</li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 8 – Chaining ══ -->
+  <div class="slide" id="s8">
+    <h2>⛓️ Promise Chaining</h2>
+    <pre><code><span class="fn">fetch</span>(<span class="str">'https://api.example.com/users/1'</span>)
+  .<span class="fn">then</span>(response => response.<span class="fn">json</span>())      <span class="cm">// parse JSON</span>
+  .<span class="fn">then</span>(user    => {
+    console.<span class="fn">log</span>(<span class="str">`Found: <span class="op">${</span>user.name<span class="op">}</span>`</span>);
+    <span class="kw">return</span> <span class="fn">fetch</span>(<span class="str">`/orders/<span class="op">${</span>user.id<span class="op">}</span>`</span>);  <span class="cm">// return next promise</span>
+  })
+  .<span class="fn">then</span>(response => response.<span class="fn">json</span>())
+  .<span class="fn">then</span>(orders  => console.<span class="fn">log</span>(orders))
+  .<span class="fn">catch</span>(error  => console.<span class="fn">error</span>(<span class="str">'Error:'</span>, error))
+  .<span class="fn">finally</span>(()   => console.<span class="fn">log</span>(<span class="str">'Request complete'</span>));</code></pre>
+    <br/>
+    <ul>
+      <li>Each <code>.then()</code> returns a <strong>new Promise</strong></li>
+      <li>Return a value → next <code>.then</code> receives it</li>
+      <li>Return a Promise → chain waits for it to settle</li>
+      <li>Throw / reject → jumps to nearest <code>.catch()</code></li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 9 – Static methods overview ══ -->
+  <div class="slide" id="s9">
+    <h2>🛠️ Static Promise Methods</h2>
+    <div class="grid">
+      <div class="method-card">
+        <h3 class="green">Promise.all()</h3>
+        <p>Resolves when <strong>all</strong> promises fulfill. Rejects immediately if <strong>any</strong> rejects. Returns array of results.</p>
+      </div>
+      <div class="method-card">
+        <h3 class="blue">Promise.race()</h3>
+        <p>Settles as soon as the <strong>first</strong> promise settles (fulfill or reject). Winner takes all.</p>
+      </div>
+      <div class="method-card">
+        <h3 class="gold">Promise.allSettled()</h3>
+        <p>Waits for <strong>all</strong> promises to settle regardless of outcome. Returns array of <code>{status, value/reason}</code>.</p>
+      </div>
+      <div class="method-card">
+        <h3 class="accent">Promise.any()</h3>
+        <p>Resolves with the <strong>first fulfilled</strong> value. Rejects only if <strong>all</strong> reject (AggregateError).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 10 – Promise.all code ══ -->
+  <div class="slide" id="s10">
+    <h2 class="green">Promise.all()</h2>
+    <pre><code><span class="kw">const</span> p1 = <span class="fn">fetch</span>(<span class="str">'/api/users'</span>).<span class="fn">then</span>(r => r.<span class="fn">json</span>());
+<span class="kw">const</span> p2 = <span class="fn">fetch</span>(<span class="str">'/api/products'</span>).<span class="fn">then</span>(r => r.<span class="fn">json</span>());
+<span class="kw">const</span> p3 = <span class="fn">fetch</span>(<span class="str">'/api/orders'</span>).<span class="fn">then</span>(r => r.<span class="fn">json</span>());
+
+Promise.<span class="fn">all</span>([p1, p2, p3])
+  .<span class="fn">then</span>(([users, products, orders]) => {
+    console.<span class="fn">log</span>(users, products, orders);
+    <span class="cm">// all three resolved – run in parallel ✅</span>
+  })
+  .<span class="fn">catch</span>(error => {
+    console.<span class="fn">error</span>(<span class="str">'One failed:'</span>, error);
+    <span class="cm">// any single failure short-circuits here ❌</span>
+  });</code></pre>
+    <br/>
+    <p><span class="gold">Use when:</span> you need all results and one failure should abort everything.</p>
+  </div>
+
+  <!-- ══ SLIDE 11 – allSettled / race / any ══ -->
+  <div class="slide" id="s11">
+    <h2>Promise.allSettled · race · any</h2>
+    <pre><code><span class="cm">// allSettled – see every outcome</span>
+Promise.<span class="fn">allSettled</span>([p1, p2, p3]).<span class="fn">then</span>(results => {
+  results.<span class="fn">forEach</span>(r =>
+    r.status === <span class="str">'fulfilled'</span>
+      ? console.<span class="fn">log</span>(<span class="str">'✅'</span>, r.value)
+      : console.<span class="fn">log</span>(<span class="str">'❌'</span>, r.reason)
+  );
+});
+
+<span class="cm">// race – first to settle wins</span>
+Promise.<span class="fn">race</span>([<span class="fn">fetchData</span>(), <span class="fn">timeout</span>(<span class="num">5000</span>)])
+  .<span class="fn">then</span>(result => console.<span class="fn">log</span>(result))
+  .<span class="fn">catch</span>(()   => console.<span class="fn">log</span>(<span class="str">'Timed out!'</span>));
+
+<span class="cm">// any – first success wins</span>
+Promise.<span class="fn">any</span>([mirror1, mirror2, mirror3])
+  .<span class="fn">then</span>(fastest => console.<span class="fn">log</span>(<span class="str">'Fastest mirror:'</span>, fastest));</code></pre>
+  </div>
+
+  <!-- ══ SLIDE 12 – async/await ══ -->
+  <div class="slide" id="s12">
+    <h2>✨ async / await</h2>
+    <div class="row">
+      <div class="col">
+        <h3>Promise style</h3>
+        <pre><code><span class="kw">function</span> <span class="fn">loadUser</span>(id) {
+  <span class="kw">return</span> <span class="fn">fetch</span>(<span class="str">`/users/<span class="op">${</span>id<span class="op">}</span>`</span>)
+    .<span class="fn">then</span>(r => r.<span class="fn">json</span>())
+    .<span class="fn">then</span>(user => {
+      console.<span class="fn">log</span>(user);
+      <span class="kw">return</span> user;
+    })
+    .<span class="fn">catch</span>(console.<span class="fn">error</span>);
+}</code></pre>
+      </div>
+      <div class="col">
+        <h3>async/await style</h3>
+        <pre><code><span class="kw">async function</span> <span class="fn">loadUser</span>(id) {
+  <span class="kw">try</span> {
+    <span class="kw">const</span> r    = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`/users/<span class="op">${</span>id<span class="op">}</span>`</span>);
+    <span class="kw">const</span> user = <span class="kw">await</span> r.<span class="fn">json</span>();
+    console.<span class="fn">log</span>(user);
+    <span class="kw">return</span> user;
+  } <span class="kw">catch</span> (e) {
+    console.<span class="fn">error</span>(e);
+  }
+}</code></pre>
+      </div>
+    </div>
+    <ul>
+      <li><code>async</code> functions always return a <strong>Promise</strong></li>
+      <li><code>await</code> pauses execution until the Promise settles</li>
+      <li>Use <code>try/catch</code> for error handling</li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 13 – Comparison ══ -->
+  <div class="slide" id="s13">
+    <h2>📊 Callbacks vs Promises vs Async/Await</h2>
+    <table>
+      <tr>
+        <th>Feature</th>
+        <th>Callbacks</th>
+        <th>Promises</th>
+        <th>Async/Await</th>
+      </tr>
+      <tr><td>Readability</td><td class="red">Poor</td><td class="gold">Good</td><td class="green">Best</td></tr>
+      <tr><td>Error handling</td><td class="red">Per-callback</td><td class="gold">.catch()</td><td class="green">try/catch</td></tr>
+      <tr><td>Composability</td><td class="red">Hard</td><td class="green">Easy</td><td class="green">Easy</td></tr>
+      <tr><td>Debugging</td><td class="red">Difficult</td><td class="gold">Moderate</td><td class="green">Easy</td></tr>
+      <tr><td>ES version</td><td>ES5</td><td>ES6 (2015)</td><td>ES8 (2017)</td></tr>
+    </table>
+  </div>
+
+  <!-- ══ SLIDE 14 – Error Handling Best Practices ══ -->
+  <div class="slide" id="s14">
+    <h2>🛡️ Error Handling Best Practices</h2>
+    <pre><code><span class="kw">async function</span> <span class="fn">fetchData</span>(url) {
+  <span class="kw">try</span> {
+    <span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(url);
+
+    <span class="cm">// ⚠️ fetch only rejects on network error – check HTTP status!</span>
+    <span class="kw">if</span> (!response.ok) {
+      <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">`HTTP error! status: <span class="op">${</span>response.status<span class="op">}</span>`</span>);
+    }
+
+    <span class="kw">return await</span> response.<span class="fn">json</span>();
+  } <span class="kw">catch</span> (error) {
+    console.<span class="fn">error</span>(<span class="str">'Fetch failed:'</span>, error.message);
+    <span class="kw">throw</span> error;  <span class="cm">// re-throw so caller can handle it too</span>
+  }
+}
+
+<span class="cm">// Global unhandled rejection guard</span>
+window.<span class="fn">addEventListener</span>(<span class="str">'unhandledrejection'</span>, event => {
+  console.<span class="fn">error</span>(<span class="str">'Unhandled promise rejection:'</span>, event.reason);
+});</code></pre>
+  </div>
+
+  <!-- ══ SLIDE 15 – Real-world example ══ -->
+  <div class="slide" id="s15">
+    <h2>🌐 Real-World Example – GitHub API</h2>
+    <pre><code><span class="kw">async function</span> <span class="fn">getGitHubUser</span>(username) {
+  <span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(
+    <span class="str">`https://api.github.com/users/<span class="op">${</span>username<span class="op">}</span>`</span>
+  );
+  <span class="kw">if</span> (!response.ok) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'User not found'</span>);
+  <span class="kw">return</span> response.<span class="fn">json</span>();
+}
+
+<span class="kw">async function</span> <span class="fn">showProfile</span>(username) {
+  <span class="kw">try</span> {
+    <span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">getGitHubUser</span>(username);
+    console.<span class="fn">log</span>(<span class="str">`👤 <span class="op">${</span>user.name<span class="op">}</span> | ⭐ <span class="op">${</span>user.public_repos<span class="op">}</span> repos`</span>);
+  } <span class="kw">catch</span> (err) {
+    console.<span class="fn">error</span>(err.message);
+  }
+}
+
+<span class="fn">showProfile</span>(<span class="str">'torvalds'</span>);</code></pre>
+    <p style="margin-top:12px;">Try this in the browser console! Open DevTools → Console.</p>
+  </div>
+
+  <!-- ══ SLIDE 16 – Common Mistakes ══ -->
+  <div class="slide" id="s16">
+    <h2>⚠️ Common Mistakes</h2>
+    <ul>
+      <li><strong>Forgetting to return</strong> a Promise inside <code>.then()</code> breaks chaining</li>
+      <li class="sub"><code>return fetch(...)</code> ✅ &nbsp;&nbsp; <code>fetch(...)</code> without return ❌</li>
+      <li><strong>Missing <code>.catch()</code></strong> leads to silent failures</li>
+      <li><strong><code>await</code> without <code>async</code></strong> – syntax error</li>
+      <li><strong>Sequential <code>await</code></strong> when parallel is possible (use <code>Promise.all</code>)</li>
+      <li class="sub"><code>const [a,b] = await Promise.all([p1, p2])</code> is faster than two separate awaits</li>
+      <li><strong>Swallowing errors</strong> in empty <code>catch</code> blocks</li>
+      <li><strong>Promise constructor anti-pattern</strong> – wrapping an existing Promise in <code>new Promise()</code></li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 17 – Quick Summary ══ -->
+  <div class="slide" id="s17">
+    <h2>📝 Quick Summary</h2>
+    <div class="row">
+      <div class="col">
+        <ul>
+          <li>Promise = object for future value</li>
+          <li>3 states: Pending → Fulfilled | Rejected</li>
+          <li>Create with <code>new Promise()</code></li>
+          <li><code>.then()</code> chains success handlers</li>
+          <li><code>.catch()</code> handles errors</li>
+          <li><code>.finally()</code> runs always</li>
+        </ul>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>Promise.all()</code> – all or nothing</li>
+          <li><code>Promise.race()</code> – first to settle</li>
+          <li><code>Promise.allSettled()</code> – all outcomes</li>
+          <li><code>Promise.any()</code> – first success</li>
+          <li><code>async/await</code> = syntactic sugar over Promises</li>
+          <li>Always handle rejections!</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 18 – End ══ -->
+  <div class="slide" id="s18">
+    <div class="big-icon">🚀</div>
+    <h1>That's a <span class="accent">Promise!</span></h1>
+    <p class="subtitle">Questions? Let's explore more examples together.</p>
+    <br/>
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+      <span style="background:var(--surface);border:1px solid #2a2a4a;padding:8px 18px;border-radius:8px;font-size:0.9rem;">📄 promise-notes.html</span>
+      <span style="background:var(--surface);border:1px solid #2a2a4a;padding:8px 18px;border-radius:8px;font-size:0.9rem;">💻 promise-demo.js</span>
+    </div>
+  </div>
+
+</div><!-- /deck -->
+
+<!-- ── Navigation ── -->
+<div class="nav">
+  <button id="btn-prev" disabled>← Prev</button>
+  <span id="slide-counter">1 / 18</span>
+  <button id="btn-next">Next →</button>
+</div>
+<div class="key-hint">Use ← → arrow keys</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total  = slides.length;
+  let   cur    = 0;
+
+  function go(n) {
+    slides[cur].classList.remove('active');
+    cur = Math.max(0, Math.min(n, total - 1));
+    slides[cur].classList.add('active');
+    document.getElementById('slide-counter').textContent = `${cur + 1} / ${total}`;
+    document.getElementById('btn-prev').disabled = cur === 0;
+    document.getElementById('btn-next').disabled = cur === total - 1;
+    document.getElementById('progress').style.width = `${((cur + 1) / total) * 100}%`;
+  }
+
+  document.getElementById('btn-prev').addEventListener('click', () => go(cur - 1));
+  document.getElementById('btn-next').addEventListener('click', () => go(cur + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown')  go(cur + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')    go(cur - 1);
+  });
+
+  go(0);
+</script>
+</body>
+</html>

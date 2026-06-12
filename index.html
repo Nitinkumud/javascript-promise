@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JavaScript Promises – Presentation</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f0f1a; color: #e0e0e0;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 40px; padding: 40px 24px;
+    }
+    h1 { font-size: 2.4rem; text-align: center; }
+    h1 span { color: #e94560; }
+    p { color: #888; text-align: center; max-width: 480px; line-height: 1.7; }
+    .cards {
+      display: flex; gap: 24px; flex-wrap: wrap; justify-content: center;
+    }
+    a.card {
+      background: #1a1a2e; border: 1px solid #2a2a4a;
+      border-radius: 14px; padding: 28px 36px;
+      text-decoration: none; color: #e0e0e0;
+      text-align: center; width: 220px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    a.card:hover { border-color: #e94560; transform: translateY(-4px); }
+    a.card .icon { font-size: 2.8rem; margin-bottom: 12px; }
+    a.card .label { font-size: 1rem; font-weight: 600; }
+    a.card .desc { font-size: 0.82rem; color: #888; margin-top: 6px; }
+    footer { color: #444; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div>
+    <h1>JavaScript <span>Promises</span></h1>
+    <p>Presentation material, speaker notes, and live code demos.</p>
+  </div>
+  <div class="cards">
+    <a href="promise-presentation.html" class="card">
+      <div class="icon">🎯</div>
+      <div class="label">Presentation</div>
+      <div class="desc">18 interactive slides</div>
+    </a>
+    <a href="promise-notes.html" class="card">
+      <div class="icon">📄</div>
+      <div class="label">Speaker Notes</div>
+      <div class="desc">Full reference guide</div>
+    </a>
+    <a href="promise-demo.js" class="card">
+      <div class="icon">💻</div>
+      <div class="label">Demo Code</div>
+      <div class="desc">14 live examples</div>
+    </a>
+  </div>
+  <footer>JavaScript Promises Presentation &copy; 2026</footer>
+</body>
+</html>
